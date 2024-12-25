@@ -1,0 +1,16 @@
+name = "rpio"
+description = "Raspberry Pi GPIO utilities"
+version = "0.1.0-dev"
+
+authors = ["Estevan Castilho"]
+maintainers = ["Estevan Castilho <estevan.cps@gmail.com>"]
+maintainers-logins = ["Tevo45"]
+licenses = "MIT"
+website = "git.sr.ht/~tevo/rpio"
+tags = ["raspberry-pi", "gpio"]
+
+[[depends-on]]
+gnatcoll = "^25.0.0"
+
+[[depends-on]]
+hal = "^1.0.0"

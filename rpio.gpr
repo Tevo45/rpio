@@ -1,0 +1,19 @@
+with "gnatcoll";
+with "hal";
+
+project RPIO is
+   for Target use "arm-linux-gnueabihf";
+
+   package Compiler is
+      for Switches ("Ada") use ("-Og", "-g");
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es");
+   end Binder;
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+
+   for Main use ("main.adb");
+end RPIO;
