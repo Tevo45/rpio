@@ -15,6 +15,13 @@ package body RPIO is
       end return;
    end Make_Driver;
 
+   function Pin
+     (Self : aliased in out Driver'Class;
+      Index : Pin_Index) return GPIO_Point is
+   begin
+      return (Parent => Self'Access, Index => Index);
+   end Pin;
+
    overriding function Support
      (This : GPIO_Point; Capa : Capability) return Boolean is
       use HAL.GPIO;
@@ -27,41 +34,66 @@ package body RPIO is
 
    overriding function Mode
      (This : GPIO_Point) return GPIO_Mode is
+      To_GPIO_Mode : array (FSEL) of GPIO_Mode :=
+        (Input  => HAL.GPIO.Input,
+         Output => HAL.GPIO.Output,
+         others => HAL.GPIO.Unknown_Mode);
+
+      Register : GPFSEL_Index;
+      Field    : FSEL_Index;
    begin
-      return HAL.GPIO.Unknown_Mode;
+      Function_Select_Index (This.Index, Register, Field);
+      return To_GPIO_Mode
+        (This.Parent.Port.Function_Select_Registers (Register) (Field));
    end Mode;
 
    overriding procedure Set_Mode
      (This : in out GPIO_Point; Mode : GPIO_Config_Mode) is
+      To_FSEL : array (GPIO_Config_Mode) of FSEL :=
+        (HAL.GPIO.Input  => Input,
+         HAL.GPIO.Output => Output);
+
+      Register : GPFSEL_Index;
+      Field    : FSEL_Index;
    begin
-      null;
+      Function_Select_Index (This.Index, Register, Field);
+      This.Parent.Port.Function_Select_Registers (Register) (Field) :=
+        To_FSEL (Mode);
    end Set_Mode;
 
    overriding function Pull_Resistor
      (This : GPIO_Point) return GPIO_Pull_Resistor is
    begin
-      return HAL.GPIO.Floating;
+      return This.Parent.Resistor_Mode (This.Index);
    end Pull_Resistor;
 
    overriding procedure Set_Pull_Resistor
      (This : in out GPIO_Point; Pull : GPIO_Pull_Resistor) is
+      To_PUD : array (GPIO_Pull_Resistor) of PUD :=
+        (HAL.GPIO.Floating  => Off,
+         HAL.GPIO.Pull_Up   => Pull_Up,
+         HAL.GPIO.Pull_Down => Pull_Down);
    begin
-      null;
+      Pull_Resistor_Mode
+        (Self    => This.Parent.Port.all,
+         Indexes => (0 => This.Index),
+        Mode    => To_PUD (Pull));
+      This.Parent.Resistor_Mode (This.Index) := Pull;
    end Set_Pull_Resistor;
 
    overriding function Set (This : GPIO_Point) return Boolean is
    begin
-      return False;
+      return Test (This.Parent.Port.all, This.Index);
    end Set;
 
    overriding procedure Set (This : in out GPIO_Point) is
    begin
-      null;
+      Set (This.Parent.Port.all, This.Index);
    end Set;
 
    overriding procedure Clear (This : in out GPIO_Point) is
    begin
-      null;
+      Clear (This.Parent.Port.all, This.Index);
    end Clear;
 
    overriding procedure Toggle (This : in out GPIO_Point) is
@@ -73,15 +105,15 @@ package body RPIO is
       end if;
    end Toggle;
 
-   function Function_Select
-     (Self : GPIO_Port; Index : Pin_Index) return FSEL is
+   procedure Function_Select_Index
+     (Index    : Pin_Index;
+      Register : out GPFSEL_Index;
+      Field    : out FSEL_Index) is
       Elements : constant Integer := Integer (GPFSEL'Last);
-
-      Register : GPFSEL_Index := GPFSEL_Index (Integer (Index) / Elements);
-      Field    : FSEL_Index   := FSEL_Index (Integer (Index) mod Elements);
    begin
-      return Self.Function_Select_Registers (Register) (Field);
-   end Function_Select;
+      Register := GPFSEL_Index (Integer (Index) / Elements);
+      Field    := FSEL_Index (Integer (Index) mod Elements);
+   end Function_Select_Index;
 
    procedure Set (Self : in out GPIO_Port; Index : Pin_Index) is
    begin
