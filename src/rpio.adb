@@ -1,19 +1,36 @@
-with GNATCOLL.Mmap; use GNATCOLL.Mmap;
+with GNAT.OS_Lib;
+with RPIO.Mmap;
 
-with Ada.Text_IO; use Ada.Text_IO;
+with System;
+with Interfaces.C;
 
 package body RPIO is
    function Make_Driver(Device_Path : String := "/dev/gpiomem") return Driver is
-      File : Mapped_File;
+      use GNAT.OS_Lib;
+      use RPIO.Mmap;
+      use Interfaces.C;
+
+      File   : File_Descriptor;
+      Region : System.Address;
    begin
       return Self : Driver do
-        File := Open_Write (Device_Path);
-        Self.Region := Read (File, Mutable => True);
+        File := Open_Read_Write (Device_Path, Binary);
+        Assert_Success (File);
+        Region := Mmap.Mmap
+          (Addr   => System.Null_Address,
+           Size   => size_t (GPIO_Port'Size/8),
+           Prot   => PROT_READ + PROT_WRITE,
+           Flags  => MAP_SHARED,
+           Fd     => File,
+          Offset => 0);
         Close (File);
+        Assert_Success (Region);
 
-        Self.Port := Port_Conversion.To_Pointer (Data_Address (Self.Region));
+        Self.Port := Port_Conversion.To_Pointer (Region);
       end return;
    end Make_Driver;
+
+   --  TODO dispose of Driver.Region
 
    function Pin
      (Self : aliased in out Driver'Class;
@@ -77,7 +94,7 @@ package body RPIO is
       Pull_Resistor_Mode
         (Self    => This.Parent.Port.all,
          Indexes => (0 => This.Index),
-        Mode    => To_PUD (Pull));
+         Mode    => To_PUD (Pull));
       This.Parent.Resistor_Mode (This.Index) := Pull;
    end Set_Pull_Resistor;
 

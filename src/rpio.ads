@@ -1,4 +1,3 @@
-with GNATCOLL.Mmap; use GNATCOLL.Mmap;
 with HAL.GPIO;
 
 with System.Address_To_Access_Conversions;
@@ -133,7 +132,6 @@ private
    type GPIO_Pull_Resistor_Modes is array (Pin_Index) of GPIO_Pull_Resistor;
 
    type Driver is tagged limited record
-      Region        : Mapped_Region;
       Port          : GPIO_Port_Access;
       --  The BCM2835 doesn't let us query the resistor pull up/down state, so
       --  we need to bookkeep it ourselves (and hope nobody needs it /before/

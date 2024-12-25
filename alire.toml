@@ -10,7 +10,4 @@ website = "git.sr.ht/~tevo/rpio"
 tags = ["raspberry-pi", "gpio"]
 
 [[depends-on]]
-gnatcoll = "^25.0.0"
-
-[[depends-on]]
 hal = "^1.0.0"
