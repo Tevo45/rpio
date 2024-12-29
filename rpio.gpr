@@ -1,18 +1,16 @@
 with "hal";
 
 project RPIO is
-   for Target use "arm-linux-gnueabihf";
+   for Library_Name use "rpio";
 
-   package Compiler is
-      for Switches ("Ada") use ("-Og", "-g");
-   end Compiler;
-
-   package Binder is
-      for Switches ("Ada") use ("-Es");
-   end Binder;
+   --  `hal' hardcodes "static", so we don't even bother
+   for Library_Kind use "static";
 
    for Source_Dirs use ("src");
    for Object_Dir use "obj";
+   for Library_Dir use "lib";
 
-   for Main use ("main.adb");
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es");
+   end Binder;
 end RPIO;
