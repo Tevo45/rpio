@@ -1,0 +1,74 @@
+#+OPTIONS: html-postamble:nil html-preamble:nil html-style:nil html5-fancy:t num:nil
+#+HTML_DOCTYPE: html5
+#+TITLE: RPIO
+
+* Summary
+An Ada library for interfacing with the GPIO on BCM8235-based boards, such as the Raspberry Pi. RPIO:
+- Is written in Pure Ada, interfacing directly with =/dev/gpiomem=.
+- Implements [[https://github.com/AdaCore/Ada_Drivers_Library][Ada Drivers Library]]'s [[https://github.com/AdaCore/Ada_Drivers_Library/blob/master/hal/src/hal-gpio.ads][HAL.GPIO]] interfaces, making it easier to move your project between boards.
+- Does *NOT* implement any logic related to advanced functionality or auxiliary devices connected to the GPIO, such as pin sensing, PWM, SPI or UART (patches welcome!).
+
+To start off, get yourself an instance of RPIO.Driver:
+#+begin_src ada
+  declare
+     use Ada.Text_IO;
+     use HAL.GPIO;
+
+     Driver : RPIO.Driver := RPIO.Make_Driver;
+#+end_src
+
+Then query it for a specific pin (indexes are BCM8235's, which may differ from the pin numbering on your board. For the Raspberry Pi, see https://pinout.xyz/):
+#+begin_src ada
+     Pin : RPIO.GPIO_Pin := Driver.Pin (17);
+#+end_src
+
+We may query it for it's current state:
+#+begin_src ada
+  begin
+     Put ("Pin "); Put (Pin.Index'Image); Put (" is ");
+     Put (Pin.Set'Image);
+     Put (" (");
+     Put (GPIO_Mode (Pin.Mode)'Image);
+     Put (")");
+     New_Line;
+#+end_src
+
+And modify it for our own purposes:
+#+begin_src ada
+     Put_Line ("Please press a button to continue.");
+
+     Pin.Set_Mode (Input);
+     Pin.Set_Pull_Resistor (Pull_Down);
+     -- It might be better to use the BCM8235 pin-sensing capabilities here
+     while not Pin.Set loop
+        delay 0.01;
+     end loop;
+
+     Pin.Set_Mode (Output);
+     for N in 1 .. 10 loop
+        Pin.Toggle;
+        delay 0.5;
+     end loop;
+  end;
+#+end_src
+
+* Installation
+RPIO is not yet on Alire; either install it system-wide, or add it as a git submodule/subtree and specify the appropriate path on your GPRbuild file. For example:
+#+begin_src sh
+  $ git submodule add https://git.sr.ht/~tevo/rpio vendor/rpio
+#+end_src
+
+Then, at the top of your project's =.gpr= file:
+#+begin_src ada :file example.gpr
+  with "vendor/rpio/rpio.gpr";
+#+end_src
+
+RPIO does not support being built as a shared library, because HAL doesn't support it.
+
+* Tested configurations
+The library was originally developed for and tested on a Raspberry Pi 1 Model B, but it should work out of the box for every Raspberry Pi up to the Pi 4, given the current kernel exposes the GPIO as =/dev/gpiomem= (alternatively, it should be possible to drive the GPIO controller from =/dev/mem=, by explicitly overriding the device name and offset passed to =Make_Driver=). The Raspberry Pi 5 uses an incompatible controller for it's GPIO pins, and is not supported (patches welcome!).
+
+# Reports of tested configurations (board, operating system, other relevant details) are welcome, alongside any quirks encountered. See [[Contributing]].
+
+* License
+RPIO is licensed under MIT, see LICENSE on the root of this repository for more details.
