@@ -6,6 +6,8 @@ with System.Address_Image;
 with Interfaces.C;
 
 package body RPIO is
+   Region_Size : constant Integer := GPIO_Port'Size/8;
+
    function Make_Driver(Device_Path : String := "/dev/gpiomem") return Driver is
       use GNAT.OS_Lib;
       use RPIO.Mmap;
@@ -19,7 +21,7 @@ package body RPIO is
         Assert_Success (File);
         Region := Mmap.Mmap
           (Addr   => System.Null_Address,
-           Size   => size_t (GPIO_Port'Size/8),
+           Size   => size_t (Region_Size),
            Prot   => PROT_READ + PROT_WRITE,
            Flags  => MAP_SHARED,
            Fd     => File,
@@ -31,7 +33,11 @@ package body RPIO is
       end return;
    end Make_Driver;
 
-   --  TODO dispose of Driver.Region
+   overriding procedure Finalize (E : in out Driver) is
+      use Interfaces.C;
+   begin
+      Mmap.Munmap (E.Port'Address, size_t (Region_Size));
+   end Finalize;
 
    function Pin
      (Self : aliased in out Driver'Class;

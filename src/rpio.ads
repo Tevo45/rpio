@@ -1,3 +1,5 @@
+with Ada.Finalization; use Ada.Finalization;
+
 with HAL.GPIO;
 
 with System.Address_To_Access_Conversions;
@@ -158,13 +160,15 @@ private
 
    type GPIO_Pull_Resistor_Modes is array (Pin_Index) of GPIO_Pull_Resistor;
 
-   type Driver is tagged limited record
+   type Driver is limited new Limited_Controlled with record
       Port          : GPIO_Port_Access;
       --  The BCM2835 doesn't let us query the resistor pull up/down state, so
       --  we need to bookkeep it ourselves (and hope nobody needs it /before/
       --  setting a mode!)
       Resistor_Mode : GPIO_Pull_Resistor_Modes := (others => HAL.GPIO.Floating);
    end record;
+
+   overriding procedure Finalize (E : in out Driver);
 
    type GPIO_Point is new HAL.GPIO.GPIO_Point with record
       Parent : access Driver;

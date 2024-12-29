@@ -36,6 +36,9 @@ private package RPIO.Mmap is
       Offset : Long_Integer) return Address
      with Import => True, Convention => C;
 
+   procedure Munmap (Addr : Address; Length : size_t)
+     with Import => True, Convention => C;
+
    Mmap_Failure : exception;
 
    procedure Assert_Success (Result : File_Descriptor);
