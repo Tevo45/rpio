@@ -2,6 +2,7 @@ with GNAT.OS_Lib;
 with RPIO.Mmap;
 
 with System;
+with System.Address_Image;
 with Interfaces.C;
 
 package body RPIO is
@@ -22,7 +23,7 @@ package body RPIO is
            Prot   => PROT_READ + PROT_WRITE,
            Flags  => MAP_SHARED,
            Fd     => File,
-          Offset => 0);
+           Offset => 0);
         Close (File);
         Assert_Success (Region);
 
@@ -34,13 +35,17 @@ package body RPIO is
 
    function Pin
      (Self : aliased in out Driver'Class;
-      Index : Pin_Index) return GPIO_Point is
+      Index : Pin_Index) return GPIO_Point
+   is
    begin
       return (Parent => Self'Access, Index => Index);
    end Pin;
 
+   --  Pin interface
+
    overriding function Support
-     (This : GPIO_Point; Capa : Capability) return Boolean is
+     (This : GPIO_Point; Capa : Capability) return Boolean
+   is
       use HAL.GPIO;
    begin
       case Capa is
@@ -50,51 +55,46 @@ package body RPIO is
    end Support;
 
    overriding function Mode
-     (This : GPIO_Point) return GPIO_Mode is
-      To_GPIO_Mode : array (FSEL) of GPIO_Mode :=
+     (This : GPIO_Point) return GPIO_Mode
+   is
+      To_GPIO_Mode : array (Function_Select) of GPIO_Mode :=
         (Input  => HAL.GPIO.Input,
          Output => HAL.GPIO.Output,
          others => HAL.GPIO.Unknown_Mode);
-
-      Register : GPFSEL_Index;
-      Field    : FSEL_Index;
    begin
-      Function_Select_Index (This.Index, Register, Field);
-      return To_GPIO_Mode
-        (This.Parent.Port.Function_Select_Registers (Register) (Field));
+      return To_GPIO_Mode (Peek (This.Parent.Port.GPFSEL, This.Index));
    end Mode;
 
    overriding procedure Set_Mode
-     (This : in out GPIO_Point; Mode : GPIO_Config_Mode) is
-      To_FSEL : array (GPIO_Config_Mode) of FSEL :=
+     (This : in out GPIO_Point; Mode : GPIO_Config_Mode)
+   is
+      To_Function_Select : array (GPIO_Config_Mode) of Function_Select :=
         (HAL.GPIO.Input  => Input,
          HAL.GPIO.Output => Output);
-
-      Register : GPFSEL_Index;
-      Field    : FSEL_Index;
    begin
-      Function_Select_Index (This.Index, Register, Field);
-      This.Parent.Port.Function_Select_Registers (Register) (Field) :=
-        To_FSEL (Mode);
+      Poke (This.Parent.Port.GPFSEL, This.Index, To_Function_Select (Mode));
    end Set_Mode;
 
    overriding function Pull_Resistor
-     (This : GPIO_Point) return GPIO_Pull_Resistor is
+     (This : GPIO_Point) return GPIO_Pull_Resistor
+   is
    begin
       return This.Parent.Resistor_Mode (This.Index);
    end Pull_Resistor;
 
    overriding procedure Set_Pull_Resistor
-     (This : in out GPIO_Point; Pull : GPIO_Pull_Resistor) is
-      To_PUD : array (GPIO_Pull_Resistor) of PUD :=
+     (This : in out GPIO_Point; Pull : GPIO_Pull_Resistor)
+   is
+      To_Pull_Resistor_Mode
+        : array (GPIO_Pull_Resistor) of Pull_Resistor_Mode :=
         (HAL.GPIO.Floating  => Off,
          HAL.GPIO.Pull_Up   => Pull_Up,
          HAL.GPIO.Pull_Down => Pull_Down);
    begin
-      Pull_Resistor_Mode
+      Set_Pull_Resistor
         (Self    => This.Parent.Port.all,
          Indexes => (0 => This.Index),
-         Mode    => To_PUD (Pull));
+         Mode    => To_Pull_Resistor_Mode (Pull));
       This.Parent.Resistor_Mode (This.Index) := Pull;
    end Set_Pull_Resistor;
 
@@ -122,47 +122,115 @@ package body RPIO is
       end if;
    end Toggle;
 
-   procedure Function_Select_Index
+   --  Function select operations
+
+   procedure To_Function_Select_Index
      (Index    : Pin_Index;
-      Register : out GPFSEL_Index;
-      Field    : out FSEL_Index) is
-      Elements : constant Integer := Integer (GPFSEL'Last);
+      Register : out Function_Select_Register_Index;
+      Field    : out Function_Select_Index)
+   is
+      Elements : constant Integer := Function_Select_Register'Length;
    begin
-      Register := GPFSEL_Index (Integer (Index) / Elements);
-      Field    := FSEL_Index (Integer (Index) mod Elements);
-   end Function_Select_Index;
+      Register := Function_Select_Register_Index
+        (Integer (Index) / Elements);
+      Field    := Function_Select_Index
+        (Integer (Index) mod Elements);
+   end To_Function_Select_Index;
+
+   function Peek
+     (Set   : Function_Select_Register_Set;
+      Index : Pin_Index) return Function_Select
+   is
+      Register : Function_Select_Register_Index;
+      Field    : Function_Select_Index;
+   begin
+      To_Function_Select_Index (Index, Register, Field);
+      return Set (Register) (Field);
+   end Peek;
+
+   procedure Poke
+     (Set   : in out Function_Select_Register_Set;
+      Index : Pin_Index;
+      Value : Function_Select)
+   is
+      Register : Function_Select_Register_Index;
+      Field    : Function_Select_Index;
+   begin
+      To_Function_Select_Index (Index, Register, Field);
+      Set (Register) (Field) := Value;
+   end Poke;
+
+   --  Flag register operations
+
+   procedure To_Flag_Index
+     (Index    : Pin_Index;
+      Register : out Flag_Register_Index;
+      Flag     : out Flag_Index)
+   is
+   begin
+      Register := Flag_Register_Index (Index / Flag_Register'Size);
+      Flag     := Flag_Index (Index mod Flag_Register'Size);
+   end To_Flag_Index;
+
+   function Mask (N : Flag_Index) return Flag_Register is
+   begin
+      return Shift_Left (1, Integer (N));
+   end Mask;
+
+   function Peek (Set : Flag_Register_Set; Index : Pin_Index) return Boolean is
+      Register : Flag_Register_Index;
+      Flag     : Flag_Index;
+   begin
+      To_Flag_Index (Index, Register, Flag);
+      return (Set (Register) and Mask (Flag)) /= 0;
+   end Peek;
+
+   procedure Poke
+     (Set   : in out Flag_Register_Set;
+      Index : Pin_Index;
+      Value : Boolean)
+   is
+      Register : Flag_Register_Index;
+      Flag     : Flag_Index;
+   begin
+      To_Flag_Index (Index, Register, Flag);
+      Set (Register) := Mask (Flag);
+   end Poke;
+
+   --
 
    procedure Set (Self : in out GPIO_Port; Index : Pin_Index) is
    begin
-      Self.Pin_Output_Set (Index) := True;
+      Poke (Self.GPSET, Index, True);
    end Set;
 
    procedure Clear (Self : in out GPIO_Port; Index : Pin_Index) is
    begin
-      Self.Pin_Output_Clear (Index) := True;
+      Poke (Self.GPCLR, Index, True);
    end Clear;
 
    function Test (Self : GPIO_Port; Index : Pin_Index) return Boolean is
    begin
-      return Self.Pin_Level (Index);
+      return Peek (Self.GPLEV, Index);
    end Test;
 
-   procedure Pull_Resistor_Mode
-     (Self : in out GPIO_Port; Indexes : Pin_Indexes; Mode : PUD) is
+   procedure Set_Pull_Resistor
+     (Self : in out GPIO_Port; Indexes : Pin_Indexes; Mode : Pull_Resistor_Mode)
+   is
    begin
-      Self.Pull_Resistor_Mode := Mode;
+      Self.GPPUD := Mode;
 
       delay 0.00002; -- uhh, how much for ~150 cycles?
 
       for Index of Indexes loop
-         Self.Pull_Resistor_Clock (Index) := True;
+         Poke (Self.GPPUDCLK, Index, True);
       end loop;
 
       delay 0.00002;
 
-      Self.Pull_Resistor_Mode := Off;
+      Self.GPPUD := Off;
       for Index of Indexes loop
-         Self.Pull_Resistor_Clock (Index) := False;
+         Poke (Self.GPPUDCLK, Index, False);
       end loop;
-   end Pull_Resistor_Mode;
+   end Set_Pull_Resistor;
 end RPIO;

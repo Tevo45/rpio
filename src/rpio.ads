@@ -40,87 +40,114 @@ package RPIO is
    overriding procedure Clear (This : in out GPIO_Point);
    overriding procedure Toggle (This : in out GPIO_Point);
 private
-   --  GPIO Function Select
-   type FSEL is (Input, Output, Alt_0, Alt_1, Alt_2, Alt_3, Alt_4, Alt_5);
-   for FSEL use
+   -- Function Select
+   type Function_Select is
+     (Input, Output, Alt_5, Alt_4, Alt_0, Alt_1, Alt_2, Alt_3);
+   for Function_Select use
      (Input  => 2#000#,
       Output => 2#001#,
-      Alt_0  => 2#010#,
-      Alt_1  => 2#011#,
-      Alt_2  => 2#100#,
-      Alt_3  => 2#101#,
-      Alt_4  => 2#110#,
-      Alt_5  => 2#111#);
+      Alt_5  => 2#010#,
+      Alt_4  => 2#011#,
+      Alt_0  => 2#100#,
+      Alt_1  => 2#101#,
+      Alt_2  => 2#110#,
+      Alt_3  => 2#111#);
 
-   --  GPIO Function Select Register
-   type FSEL_Index is range 0 .. 9;
-   type GPFSEL is array (FSEL_Index) of FSEL
+   type Function_Select_Index is range 0 .. 9;
+   type Function_Select_Register is
+     array (Function_Select_Index) of Function_Select
      with Component_Size => 3, Size => 32;
 
-   type GPFSEL_Index is range 0 .. 5;
-   type GPFSEL_Registers is array (GPFSEL_Index) of GPFSEL
-     with Component_Size => 32, Size => 32*6;
+   type Function_Select_Register_Index is range 0 .. 5;
+   type Function_Select_Register_Set is
+     array (Function_Select_Register_Index) of Function_Select_Register;
 
-   --
-   type Flag_Register is array (Pin_Index) of Boolean
-     with Component_Size => 1, Size => 64;
+   procedure To_Function_Select_Index
+     (Index    : Pin_Index;
+      Register : out Function_Select_Register_Index;
+      Field    : out Function_Select_Index)
+     with Inline => True;
 
-   --  GPIO Pin Output Set Register
-   type GPSET is new Flag_Register;
+   function Peek
+     (Set   : Function_Select_Register_Set;
+      Index : Pin_Index) return Function_Select
+     with Inline => True;
 
-   --  GPIO Pin Output Clear Register
-   type GPCLR is new Flag_Register;
+   procedure Poke
+     (Set   : in out Function_Select_Register_Set;
+      Index : Pin_Index;
+      Value : Function_Select)
+     with Inline => True;
 
-   --  GPIO Pin Level Register
-   type GPLEV is new Flag_Register;
-
-   --  GPIO Pull-up/down Register
-   type PUD is (Off, Pull_Down, Pull_Up, Reserved)
+   --  Flag Registers
+   --  Unfortunately, I cannot define this as an array of bits because I cannot
+   --  tell GNAT not to read from the write-only registers, which kills the GPIO
+   type Flag_Index is range 0 .. 31;
+   type Flag_Register is mod 2**32
      with Size => 32;
 
-   for PUD use
+   pragma Provide_Shift_Operators (Flag_Register);
+
+   type Flag_Register_Index is
+     range 0 .. (Pin_Index'Last - Pin_Index'First) / Flag_Register'Size;
+   type Flag_Register_Set is array (Flag_Register_Index) of Flag_Register;
+
+   procedure To_Flag_Index
+     (Index    : Pin_Index;
+      Register : out Flag_Register_Index;
+      Flag     : out Flag_Index)
+     with Inline => True;
+
+   function Mask (N : Flag_Index) return Flag_Register
+     with Inline => True;
+
+   function Peek
+     (Set : Flag_Register_Set;
+      Index : Pin_Index) return Boolean
+     with Inline => True;
+
+   procedure Poke
+     (Set : in out Flag_Register_Set;
+      Index : Pin_Index;
+      Value : Boolean)
+     with Inline => True;
+
+   --
+   type Pull_Resistor_Mode is (Off, Pull_Down, Pull_Up, Reserved)
+     with Size => 32;
+
+   for Pull_Resistor_Mode use
      (Off       => 2#00#,
       Pull_Down => 2#01#,
       Pull_Up   => 2#10#,
       Reserved  => 2#11#);
 
-   subtype GPPUD is PUD;
-
-   --  GPIO Pull-up/down Clock Registers
-   type GPPUDCLK is new Flag_Register;
-
-   --  The GPIO itself
+   --
    type GPIO_Port is record
-      Function_Select_Registers : GPFSEL_Registers;
-      Pin_Output_Set            : GPSET;
-      Pin_Output_Clear          : GPCLR;
-      Pin_Level                 : GPLEV;
-      Pull_Resistor_Mode        : GPPUD;
-      Pull_Resistor_Clock       : GPPUDCLK;
+      GPFSEL   : Function_Select_Register_Set;
+      GPSET    : Flag_Register_Set; -- Pin Output Set
+      GPCLR    : Flag_Register_Set; -- Pin Output Clear
+      GPLEV    : Flag_Register_Set; -- Pin Level
+      GPPUD    : Pull_Resistor_Mode;
+      GPPUDCLK : Flag_Register_Set; -- Pull up/down Clock
    end record;
 
    for GPIO_Port use record
-      Function_Select_Registers at 16#00# range 0 .. 32*6 - 1;
-      Pin_Output_Set            at 16#1C# range 0 .. 63;
-      Pin_Output_Clear          at 16#28# range 0 .. 63;
-      Pin_Level                 at 16#34# range 0 .. 63;
-      Pull_Resistor_Mode        at 16#94# range 0 .. 31;
-      Pull_Resistor_Clock       at 16#98# range 0 .. 63;
+      GPFSEL at 16#00# range 0 .. 32*6 - 1;
+      GPSET  at 16#1C# range 0 .. 63;
+      GPCLR  at 16#28# range 0 .. 63;
+      GPLEV  at 16#34# range 0 .. 63;
    end record;
-
-   procedure Function_Select_Index
-     (Index    : Pin_Index;
-      Register : out GPFSEL_Index;
-      Field    : out FSEL_Index)
-     with Inline => True;
 
    procedure Set (Self : in out GPIO_Port; Index : Pin_Index);
    procedure Clear (Self : in out GPIO_Port; Index : Pin_Index);
 
    function Test (Self : GPIO_Port; Index : Pin_Index) return Boolean;
 
-   procedure Pull_Resistor_Mode
-     (Self : in out GPIO_Port; Indexes : Pin_Indexes; Mode : PUD);
+   procedure Set_Pull_Resistor
+     (Self    : in out GPIO_Port;
+      Indexes : Pin_Indexes;
+      Mode    : Pull_Resistor_Mode);
 
    --  It'd be fun if I could use an address declaration directly on the record
    --  field, rather than having to create an access.
