@@ -8,7 +8,10 @@ with Interfaces.C;
 package body RPIO is
    Region_Size : constant Integer := GPIO_Port'Size/8;
 
-   function Make_Driver(Device_Path : String := "/dev/gpiomem") return Driver is
+   function Make_Driver
+     (Device_Path : String := "/dev/gpiomem";
+      Offset      : File_Offset := 0) return Driver
+   is
       use GNAT.OS_Lib;
       use RPIO.Mmap;
       use Interfaces.C;
@@ -25,7 +28,7 @@ package body RPIO is
            Prot   => PROT_READ + PROT_WRITE,
            Flags  => MAP_SHARED,
            Fd     => File,
-           Offset => 0);
+           Offset => Offset);
         Close (File);
         Assert_Success (Region);
 

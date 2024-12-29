@@ -1,9 +1,9 @@
+with GNAT.OS_Lib; use GNAT.OS_Lib;
+
 with Interfaces.C; use Interfaces.C;
 
 with System; use System;
 with System.Storage_Elements; use System.Storage_Elements;
-
-with GNAT.OS_Lib; use GNAT.OS_Lib;
 
 --  GNATCOLL.Mmap wants to be too smart for it's own good, and returns us a
 --  pointer to a zero-length read-only string when mapping /dev/gpiomem, since
@@ -33,7 +33,7 @@ private package RPIO.Mmap is
       Prot   : Mmap_Prot;
       Flags  : Mmap_Flags;
       Fd     : File_Descriptor;
-      Offset : Long_Integer) return Address
+      Offset : File_Offset) return Address
      with Import => True, Convention => C;
 
    procedure Munmap (Addr : Address; Length : size_t)

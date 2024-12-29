@@ -7,7 +7,11 @@ with System.Address_To_Access_Conversions;
 package RPIO is
    type Driver is tagged limited private;
 
-   function Make_Driver (Device_Path : String := "/dev/gpiomem") return Driver;
+   type File_Offset is new Long_Integer;
+
+   function Make_Driver
+     (Device_Path : String := "/dev/gpiomem";
+      Offset      : File_Offset := 0) return Driver;
 
    type Pin_Index is range 0 .. 53;
    type Pin_Indexes is array (Pin_Index range <>) of Pin_Index;
