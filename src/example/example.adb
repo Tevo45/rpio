@@ -10,7 +10,7 @@ procedure Example is
 begin
    for I in RPIO.Pin_Index loop
       declare
-         Pin : RPIO.GPIO_Point := Driver.Pin (I);
+         Pin : GPIO_Point'Class := Driver.Pin (I);
       begin
          Put ("Pin ");
          Put (I'Image);
@@ -24,9 +24,9 @@ begin
    end loop;
 
    declare
-      LED : RPIO.GPIO_Point := Driver.Pin (17);
+      LED : GPIO_Point'Class := Driver.Pin (17);
    begin
-      LED.Set_Mode (HAL.GPIO.Output);
+      LED.Set_Mode (Output);
       loop
          Put ("LED is "); Put (LED.Set'Image); New_Line;
          delay 2.0;

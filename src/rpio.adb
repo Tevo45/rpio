@@ -63,6 +63,13 @@ package body RPIO is
       end case;
    end Support;
 
+   function Mode
+     (This : GPIO_Point) return Function_Select
+   is
+   begin
+      return Peek (This.Parent.Port.GPFSEL, This.Index);
+   end Mode;
+
    overriding function Mode
      (This : GPIO_Point) return GPIO_Mode
    is
@@ -71,8 +78,15 @@ package body RPIO is
          Output => HAL.GPIO.Output,
          others => HAL.GPIO.Unknown_Mode);
    begin
-      return To_GPIO_Mode (Peek (This.Parent.Port.GPFSEL, This.Index));
+      return To_GPIO_Mode (This.Mode);
    end Mode;
+
+   procedure Set_Mode
+     (This : in out GPIO_Point; Mode : Function_Select)
+   is
+   begin
+      Poke (This.Parent.Port.GPFSEL, This.Index, Mode);
+   end Set_Mode;
 
    overriding procedure Set_Mode
      (This : in out GPIO_Point; Mode : GPIO_Config_Mode)
@@ -81,7 +95,7 @@ package body RPIO is
         (HAL.GPIO.Input  => Input,
          HAL.GPIO.Output => Output);
    begin
-      Poke (This.Parent.Port.GPFSEL, This.Index, To_Function_Select (Mode));
+      This.Set_Mode (To_Function_Select (Mode));
    end Set_Mode;
 
    overriding function Pull_Resistor

@@ -23,14 +23,23 @@ package RPIO is
 
    type GPIO_Point is new HAL.GPIO.GPIO_Point with private;
 
+   type Function_Select is
+     (Input, Output, Alt_5, Alt_4, Alt_0, Alt_1, Alt_2, Alt_3);
+
    function Pin
      (Self : aliased in out Driver'Class; Index : Pin_Index) return GPIO_Point;
 
    overriding function Support
      (This : GPIO_Point; Capa : Capability) return Boolean;
 
+   function Mode
+     (This : GPIO_Point) return Function_Select;
+
    overriding function Mode
      (This : GPIO_Point) return GPIO_Mode;
+
+   procedure Set_Mode
+     (This : in out GPIO_Point; Mode : Function_Select);
 
    overriding procedure Set_Mode
      (This : in out GPIO_Point; Mode : GPIO_Config_Mode);
@@ -47,8 +56,6 @@ package RPIO is
    overriding procedure Toggle (This : in out GPIO_Point);
 private
    -- Function Select
-   type Function_Select is
-     (Input, Output, Alt_5, Alt_4, Alt_0, Alt_1, Alt_2, Alt_3);
    for Function_Select use
      (Input  => 2#000#,
       Output => 2#001#,
