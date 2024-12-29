@@ -52,6 +52,11 @@ package body RPIO is
 
    --  Pin interface
 
+   function Index (This : GPIO_Point) return Pin_Index is
+   begin
+      return This.Index;
+   end Index;
+
    overriding function Support
      (This : GPIO_Point; Capa : Capability) return Boolean
    is

@@ -29,6 +29,8 @@ package RPIO is
    function Pin
      (Self : aliased in out Driver'Class; Index : Pin_Index) return GPIO_Point;
 
+   function Index (This : GPIO_Point) return Pin_Index;
+
    overriding function Support
      (This : GPIO_Point; Capa : Capability) return Boolean;
 
