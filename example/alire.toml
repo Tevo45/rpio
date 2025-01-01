@@ -1,0 +1,15 @@
+name = "example"
+description = "Example project making use of RPIO"
+version = "0.1.0-dev"
+
+authors = ["Estevan Castilho"]
+maintainers = ["Estevan Castilho <estevan.cps@gmail.com>"]
+maintainers-logins = ["Tevo45"]
+licenses = "MIT"
+
+[[depends-on]]
+hal = "^1.0.0"
+rpio = "*"
+
+[[pins]]
+rpio = { path='..' }
