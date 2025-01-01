@@ -3,11 +3,14 @@ with Ada.Finalization; use Ada.Finalization;
 with HAL.GPIO;
 
 with System.Address_To_Access_Conversions;
+with System;
 
 package RPIO is
    type Driver is tagged limited private;
 
    type File_Offset is new Long_Integer;
+
+   function Make_Driver (Address : System.Address) return Driver;
 
    function Make_Driver
      (Device_Path : String := "/dev/gpiomem";
