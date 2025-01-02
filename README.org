@@ -3,7 +3,7 @@
 #+TITLE: RPIO
 
 * Summary
-An Ada library for interfacing with the GPIO on BCM8235-based boards, such as the Raspberry Pi. RPIO:
+An Ada library for interfacing with the GPIO on BCM2835-based boards, such as the Raspberry Pi. RPIO:
 - Is written in Pure Ada, interfacing directly with =/dev/gpiomem=.
 - Implements [[https://github.com/AdaCore/Ada_Drivers_Library][Ada Drivers Library]]'s [[https://github.com/AdaCore/Ada_Drivers_Library/blob/master/hal/src/hal-gpio.ads][HAL.GPIO]] interfaces, making it easier to move your project between boards.
 - Does *NOT* implement any logic related to advanced functionality or auxiliary devices connected to the GPIO, such as pin sensing, PWM, SPI or UART (patches welcome!).

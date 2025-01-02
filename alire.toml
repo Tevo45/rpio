@@ -1,5 +1,5 @@
 name = "rpio"
-description = "Driver for the BCM8235's GPIO, as seen on the Raspberry Pi"
+description = "Driver for the BCM2835's GPIO, as seen on the Raspberry Pi"
 version = "1.0.0"
 
 authors = ["Estevan Castilho"]
@@ -7,7 +7,7 @@ maintainers = ["Estevan Castilho <estevan.cps@gmail.com>"]
 maintainers-logins = ["Tevo45"]
 licenses = "MIT"
 website = "https://git.sr.ht/~tevo/rpio"
-tags = ["raspberry-pi", "gpio", "bcm8235"]
+tags = ["raspberry-pi", "gpio", "bcm2835"]
 
 [[depends-on]]
 hal = "^1.0.0"
