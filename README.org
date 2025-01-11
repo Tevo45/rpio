@@ -2,6 +2,9 @@
 #+HTML_DOCTYPE: html5
 #+TITLE: RPIO
 
+#+HTML: <a href="https://alire.ada.dev/crates/rpio.html"><img src="https://img.shields.io/endpoint?url=https://alire.ada.dev/badges/rpio.json"/></a>
+#+HTML: <hr/>
+
 * Summary
 An Ada library for interfacing with the GPIO on BCM2835-based boards, such as the Raspberry Pi. RPIO:
 - Is written in Pure Ada, interfacing directly with =/dev/gpiomem=.
@@ -52,8 +55,15 @@ And modify it for our own purposes:
   end;
 #+end_src
 
+See =example/= at the root of this repository for a complete project.
+
 * Installation
-RPIO is not yet on Alire; either install it system-wide, or add it as a git submodule/subtree and specify the appropriate path on your GPRbuild file. For example:
+RPIO is available from the [[https://alire.ada.dev/crates/rpio.html][Alire Community Index]]. To add it as a dependency:
+#+begin_src sh
+  $ alr with rpio
+#+end_src
+
+Alternatively, one may either install it system-wide, or add it as a git submodule/subtree and specify the appropriate path on your GPRbuild file. For example:
 #+begin_src sh
   $ git submodule add https://git.sr.ht/~tevo/rpio vendor/rpio
 #+end_src
@@ -66,7 +76,7 @@ Then, at the top of your project's =.gpr= file:
 RPIO does not support being built as a shared library, because HAL doesn't support it.
 
 * Tested configurations
-The library was originally developed for and tested on a Raspberry Pi 1 Model B, but it should work out of the box for every Raspberry Pi up to the Pi 4, given the current kernel exposes the GPIO as =/dev/gpiomem= (alternatively, it should be possible to drive the GPIO controller from =/dev/mem=, by explicitly overriding the device name and offset passed to =Make_Driver=). The Raspberry Pi 5 uses an incompatible controller for it's GPIO pins, and is not supported (patches welcome!).
+The library was originally developed for and tested on a Raspberry Pi 1 Model B, but it should work out of the box for every Raspberry Pi up to the Pi 4, as long as the running kernel exposes the GPIO as =/dev/gpiomem= (alternatively, it should be possible to drive the GPIO controller from =/dev/mem=, by explicitly overriding the device name and offset passed to =Make_Driver=). The Raspberry Pi 5 uses an incompatible controller for it's GPIO pins, and is not supported (patches welcome!).
 
 # Reports of tested configurations (board, operating system, other relevant details) are welcome, alongside any quirks encountered. See [[Contributing]].
 
