@@ -20,7 +20,7 @@ To start off, get yourself an instance of RPIO.Driver:
      Driver : RPIO.Driver := RPIO.Make_Driver;
 #+end_src
 
-Then query it for a specific pin (indexes are BCM8235's, which may differ from the pin numbering on your board. For the Raspberry Pi, see https://pinout.xyz/):
+Then query it for a specific pin (indexes are BCM2835's, which may differ from the pin numbering on your board. For the Raspberry Pi, see https://pinout.xyz/):
 #+begin_src ada
      Pin : RPIO.GPIO_Pin := Driver.Pin (17);
 #+end_src
@@ -42,7 +42,7 @@ And modify it for our own purposes:
 
      Pin.Set_Mode (Input);
      Pin.Set_Pull_Resistor (Pull_Down);
-     -- It might be better to use the BCM8235 pin-sensing capabilities here
+     -- It might be better to use the BCM2835 pin-sensing capabilities here
      while not Pin.Set loop
         delay 0.01;
      end loop;
